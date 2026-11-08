@@ -97,6 +97,9 @@ public:
 
     [[nodiscard]] NoteOnOffEvents events_with_key(std::uint8_t key) const;
     [[nodiscard]] std::vector<SightRead::StarPower> sp_phrases() const;
+    // Used for Harmonix GH games which have per-difficulty SP.
+    [[nodiscard]] std::vector<SightRead::StarPower>
+    sp_phrases(SightRead::Difficulty difficulty) const;
     [[nodiscard]] std::vector<SightRead::Solo>
     solos(const std::vector<SightRead::Note>& notes,
           SightRead::TrackType track_type, bool permit_solos) const;

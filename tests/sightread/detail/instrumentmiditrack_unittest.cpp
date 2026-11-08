@@ -131,3 +131,18 @@ BOOST_AUTO_TEST_CASE(handles_length_zero_notes_when_cancel_is_true)
 }
 
 BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_AUTO_TEST_SUITE(per_difficulty_star_power)
+
+BOOST_AUTO_TEST_CASE(returns_correct_sp_for_medium)
+{
+    SightRead::Detail::InstrumentMidiTrack track {true};
+    track.add_note_on_event(79, 127, 0, 0);
+    track.add_note_off_event(79, 127, 0, 192);
+
+    const auto phrases = track.sp_phrases(SightRead::Difficulty::Medium);
+
+    BOOST_CHECK_EQUAL(phrases.size(), 1U);
+}
+
+BOOST_AUTO_TEST_SUITE_END()

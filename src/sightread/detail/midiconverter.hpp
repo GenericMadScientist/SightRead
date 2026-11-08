@@ -20,6 +20,7 @@ private:
     bool m_use_sustain_cutoff_threshold;
     bool m_normalise_disjoint_sustains;
     bool m_consecutive_note_ons_cancel;
+    bool m_parse_per_difficulty_sp;
 
     [[nodiscard]] std::optional<SightRead::Instrument>
     midi_section_instrument(const std::string& track_name) const;
@@ -41,6 +42,7 @@ public:
     normalise_disjoint_sustains(bool normalise_disjoint_sustains);
     MidiConverter&
     consecutive_note_ons_cancel(bool consecutive_note_ons_cancel);
+    MidiConverter& parse_per_difficulty_sp(bool parse_per_difficulty_sp);
     [[nodiscard]] SightRead::Song
     convert(const SightRead::Detail::Midi& midi) const;
 };

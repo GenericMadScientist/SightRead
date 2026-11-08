@@ -793,6 +793,16 @@ notes_from_event_track(
     return notes;
 }
 
+std::vector<SightRead::StarPower>
+track_sp_phrases(const SightRead::Detail::InstrumentMidiTrack& event_track,
+                 SightRead::Difficulty difficulty, bool parse_per_difficulty_sp)
+{
+    if (parse_per_difficulty_sp) {
+        return event_track.sp_phrases(difficulty);
+    }
+    return event_track.sp_phrases();
+}
+
 std::map<SightRead::Difficulty, SightRead::NoteTrack> ghl_note_tracks_from_midi(
     const SightRead::Detail::MidiTrack& midi_track,
     const SightRead::Metadata& metadata,
@@ -960,7 +970,7 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
     const SightRead::Metadata& metadata,
     const std::shared_ptr<SightRead::SongGlobalData>& global_data,
     int sustain_cutoff_threshold, bool permit_solos, bool allow_open_chords,
-    bool consecutive_note_ons_cancel,
+    bool consecutive_note_ons_cancel, bool parse_per_difficulty_sp,
     std::optional<SightRead::Tick> coda_event_time)
 {
     const auto event_track
@@ -982,10 +992,11 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
         event_track, metadata, open_events, false,
         has_enhanced_opens(midi_track), SightRead::TrackType::FiveFret,
         sustain_cutoff_threshold);
-    const auto sp_phrases = event_track.sp_phrases();
 
     std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks;
     for (const auto& [diff, note_set] : notes) {
+        auto sp_phrases
+            = track_sp_phrases(event_track, diff, parse_per_difficulty_sp);
         auto solos = event_track.solos(note_set, SightRead::TrackType::FiveFret,
                                        permit_solos);
         SightRead::NoteTrack note_track {
@@ -993,7 +1004,7 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
             allow_open_chords,
             metadata.hopo_threshold.midi_max_hopo_gap(
                 global_data->resolution())};
-        note_track.sp_phrases(sp_phrases);
+        note_track.sp_phrases(std::move(sp_phrases));
         note_track.solos(std::move(solos));
         note_track.bres(bres);
         note_tracks.emplace(diff, std::move(note_track));
@@ -1011,6 +1022,7 @@ SightRead::Detail::MidiConverter::MidiConverter(SightRead::Metadata metadata)
     , m_use_sustain_cutoff_threshold {true}
     , m_normalise_disjoint_sustains {false}
     , m_consecutive_note_ons_cancel {false}
+    , m_parse_per_difficulty_sp {false}
 {
 }
 
@@ -1057,6 +1069,14 @@ SightRead::Detail::MidiConverter::consecutive_note_ons_cancel(
     bool consecutive_note_ons_cancel)
 {
     m_consecutive_note_ons_cancel = consecutive_note_ons_cancel;
+    return *this;
+}
+
+SightRead::Detail::MidiConverter&
+SightRead::Detail::MidiConverter::parse_per_difficulty_sp(
+    bool parse_per_difficulty_sp)
+{
+    m_parse_per_difficulty_sp = parse_per_difficulty_sp;
     return *this;
 }
 
@@ -1150,7 +1170,7 @@ void SightRead::Detail::MidiConverter::process_instrument_track(
         auto tracks = note_tracks_from_midi(
             track, m_metadata, song.global_data_ptr(), sustain_threshold,
             m_permit_solos, m_allow_open_chords, m_consecutive_note_ons_cancel,
-            coda_event_time);
+            m_parse_per_difficulty_sp, coda_event_time);
         append_tracks(*inst, tracks);
     }
 }

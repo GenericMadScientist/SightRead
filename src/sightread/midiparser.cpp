@@ -11,6 +11,7 @@ SightRead::MidiParser::MidiParser(SightRead::Metadata metadata)
     , m_use_sustain_cutoff_threshold {true}
     , m_normalise_disjoint_sustains {false}
     , m_consecutive_note_ons_cancel {false}
+    , m_parse_per_difficulty_sp {false}
 {
 }
 
@@ -55,6 +56,13 @@ SightRead::MidiParser& SightRead::MidiParser::consecutive_note_ons_cancel(
     return *this;
 }
 
+SightRead::MidiParser&
+SightRead::MidiParser::parse_per_difficulty_sp(bool parse_per_difficulty_sp)
+{
+    m_parse_per_difficulty_sp = parse_per_difficulty_sp;
+    return *this;
+}
+
 SightRead::Song
 SightRead::MidiParser::parse(std::span<const std::uint8_t> data) const
 {
@@ -67,6 +75,7 @@ SightRead::MidiParser::parse(std::span<const std::uint8_t> data) const
               .allow_open_chords(m_allow_open_chords)
               .use_sustain_cutoff_threshold(m_use_sustain_cutoff_threshold)
               .normalise_disjoint_sustains(m_normalise_disjoint_sustains)
-              .consecutive_note_ons_cancel(m_consecutive_note_ons_cancel);
+              .consecutive_note_ons_cancel(m_consecutive_note_ons_cancel)
+              .parse_per_difficulty_sp(m_parse_per_difficulty_sp);
     return converter.convert(midi);
 }

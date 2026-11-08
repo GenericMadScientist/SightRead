@@ -168,6 +168,28 @@ std::vector<SightRead::StarPower> InstrumentMidiTrack::sp_phrases() const
     return sp_phrases;
 }
 
+std::vector<SightRead::StarPower>
+InstrumentMidiTrack::sp_phrases(SightRead::Difficulty difficulty) const
+{
+    const std::map<SightRead::Difficulty, std::uint8_t> SP_KEYS {
+        {SightRead::Difficulty::Expert, 103},
+        {SightRead::Difficulty::Hard, 91},
+        {SightRead::Difficulty::Medium, 79},
+        {SightRead::Difficulty::Easy, 67}};
+
+    const auto combined_events
+        = events_with_key(SP_KEYS.at(difficulty)).combined_events();
+
+    std::vector<SightRead::StarPower> sp_phrases;
+    sp_phrases.reserve(combined_events.size());
+    for (const auto& event : combined_events) {
+        sp_phrases.push_back({.position = SightRead::Tick {event.position},
+                              .length = SightRead::Tick {event.length}});
+    }
+
+    return sp_phrases;
+}
+
 std::vector<SightRead::Solo>
 InstrumentMidiTrack::solos(const std::vector<SightRead::Note>& notes,
                            SightRead::TrackType track_type,

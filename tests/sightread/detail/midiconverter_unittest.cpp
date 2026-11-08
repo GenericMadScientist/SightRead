@@ -998,6 +998,37 @@ BOOST_AUTO_TEST_CASE(note_off_event_is_matched_with_latest_previous_on_event)
     BOOST_CHECK_EQUAL(parsed_sp.at(0).position, SightRead::Tick {768});
 }
 
+BOOST_AUTO_TEST_CASE(per_difficulty_sp_is_read_correctly)
+{
+    SightRead::Detail::MidiTrack note_track {
+        {{.time = 0, .event = {part_event("PART GUITAR")}},
+         {.time = 768,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {79, 64}}}},
+         {.time = 768,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {72, 64}}}},
+         {.time = 900,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {79, 64}}}},
+         {.time = 960,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {72, 0}}}}}};
+    const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
+                                        .tracks = {note_track}};
+    const std::vector<SightRead::StarPower> sp_phrases {
+        {.position = SightRead::Tick {768}, .length = SightRead::Tick {132}}};
+
+    const auto song
+        = guitar_only_converter().parse_per_difficulty_sp(true).convert(midi);
+    const auto& parsed_sp = song.track(SightRead::Instrument::Guitar,
+                                       SightRead::Difficulty::Medium)
+                                .sp_phrases();
+
+    BOOST_CHECK_EQUAL_COLLECTIONS(parsed_sp.cbegin(), parsed_sp.cend(),
+                                  sp_phrases.cbegin(), sp_phrases.cend());
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_CASE(mids_with_multiple_solos_and_no_sp_have_solos_read_as_sp)
