@@ -1,24 +1,22 @@
 #include <boost/test/unit_test.hpp>
 
 #include "sightread/detail/midiconverter.hpp"
+#include "sightread/songparts.hpp"
 #include "testhelpers.hpp"
 
 namespace {
 SightRead::Detail::MidiConverter drums_only_converter()
 {
-    return SightRead::Detail::MidiConverter({}).permit_instruments(
-        {SightRead::Instrument::Drums});
+    return SightRead::Detail::MidiConverter(
+        {}, {.permitted_instruments = {SightRead::Instrument::Drums}});
 }
 
 SightRead::Detail::MidiConverter pro_drums_only_converter()
 {
-    return SightRead::Detail::MidiConverter({.name = "",
-                                             .artist = "",
-                                             .charter = "",
-                                             .hopo_threshold = {},
-                                             .sustain_cutoff_threshold = {},
-                                             .pro_drums = true})
-        .permit_instruments({SightRead::Instrument::Drums});
+    SightRead::Metadata metadata;
+    metadata.pro_drums = true;
+    return SightRead::Detail::MidiConverter(
+        metadata, {.permitted_instruments = {SightRead::Instrument::Drums}});
 }
 
 SightRead::Detail::MidiConverter
@@ -26,18 +24,18 @@ guitar_only_converter(SightRead::HopoThreshold hopo_threshold = {},
                       std::optional<int> sustain_cutoff_threshold = {})
 {
     return SightRead::Detail::MidiConverter(
-               {.name = "",
-                .artist = "",
-                .charter = "",
-                .hopo_threshold = hopo_threshold,
-                .sustain_cutoff_threshold = sustain_cutoff_threshold})
-        .permit_instruments({SightRead::Instrument::Guitar});
+        {.name = "",
+         .artist = "",
+         .charter = "",
+         .hopo_threshold = hopo_threshold,
+         .sustain_cutoff_threshold = sustain_cutoff_threshold},
+        {.permitted_instruments = {SightRead::Instrument::Guitar}});
 }
 
 SightRead::Detail::MidiConverter six_fret_guitar_only_converter()
 {
-    return SightRead::Detail::MidiConverter({}).permit_instruments(
-        {SightRead::Instrument::GHLGuitar});
+    return SightRead::Detail::MidiConverter(
+        {}, {.permitted_instruments = {SightRead::Instrument::GHLGuitar}});
 }
 
 SightRead::Detail::MetaEvent part_event(std::string_view name)
@@ -58,7 +56,7 @@ BOOST_AUTO_TEST_CASE(midi_to_song_has_correct_value_for_is_from_midi)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
 
     BOOST_TEST(song.global_data().is_from_midi());
 }
@@ -70,7 +68,7 @@ BOOST_AUTO_TEST_CASE(midi_resolution_is_read)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 200,
                                         .tracks = {}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
 
     BOOST_CHECK_EQUAL(song.global_data().resolution(), 200);
 }
@@ -79,7 +77,7 @@ BOOST_AUTO_TEST_CASE(resolution_gt_zero_invariant_is_upheld)
 {
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 0,
                                         .tracks = {}};
-    const SightRead::Detail::MidiConverter converter {{}};
+    const SightRead::Detail::MidiConverter converter {{}, {}};
 
     BOOST_CHECK_THROW([&] { return converter.convert(midi); }(),
                       SightRead::ParseError);
@@ -104,7 +102,7 @@ BOOST_AUTO_TEST_CASE(tempos_are_read_correctly)
         {.position = SightRead::Tick {0}, .millibeats_per_minute = 150000},
         {.position = SightRead::Tick {1920}, .millibeats_per_minute = 200000}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& tempo_map = song.global_data().tempo_map();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(tempo_map.bpms().cbegin(),
@@ -120,7 +118,7 @@ BOOST_AUTO_TEST_CASE(too_short_tempo_events_cause_an_exception)
           = {SightRead::Detail::MetaEvent {.type = 0x51, .data = {6, 0x1A}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {tempo_track}};
-    const SightRead::Detail::MidiConverter converter {{}};
+    const SightRead::Detail::MidiConverter converter {{}, {}};
 
     BOOST_CHECK_THROW([&] { return converter.convert(midi); }(),
                       SightRead::ParseError);
@@ -141,7 +139,7 @@ BOOST_AUTO_TEST_CASE(time_signatures_are_read_correctly)
         {.position = SightRead::Tick {0}, .numerator = 6, .denominator = 4},
         {.position = SightRead::Tick {1920}, .numerator = 3, .denominator = 8}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& tempo_map = song.global_data().tempo_map();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(tempo_map.time_sigs().cbegin(),
@@ -157,7 +155,7 @@ BOOST_AUTO_TEST_CASE(time_signatures_with_large_denominators_cause_an_exception)
                                                   .data = {6, 32, 24, 8}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {ts_track}};
-    const SightRead::Detail::MidiConverter converter {{}};
+    const SightRead::Detail::MidiConverter converter {{}, {}};
 
     BOOST_CHECK_THROW([&] { return converter.convert(midi); }(),
                       SightRead::ParseError);
@@ -171,7 +169,7 @@ BOOST_AUTO_TEST_CASE(too_short_time_sig_events_cause_an_exception)
           = {SightRead::Detail::MetaEvent {.type = 0x58, .data = {6}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {ts_track}};
-    const SightRead::Detail::MidiConverter converter {{}};
+    const SightRead::Detail::MidiConverter converter {{}, {}};
 
     BOOST_CHECK_THROW([&] { return converter.convert(midi); }(),
                       SightRead::ParseError);
@@ -191,7 +189,7 @@ BOOST_AUTO_TEST_CASE(loss_of_precision_reading_bpms_is_negligible)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 480,
                                         .tracks = {tempo_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& tempo_map = song.global_data().tempo_map();
 
     BOOST_CHECK_CLOSE(
@@ -208,7 +206,7 @@ BOOST_AUTO_TEST_CASE(song_name_is_not_read_from_midi)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {name_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
 
     BOOST_CHECK_NE(song.global_data().name(), "Hello");
 }
@@ -225,7 +223,8 @@ BOOST_AUTO_TEST_CASE(ini_values_are_used_when_converting_mid_files)
                                         .hopo_threshold = {},
                                         .sustain_cutoff_threshold = {}};
 
-    const auto song = SightRead::Detail::MidiConverter(metadata).convert(midi);
+    const auto song
+        = SightRead::Detail::MidiConverter(metadata, {}).convert(midi);
 
     BOOST_CHECK_EQUAL(song.global_data().name(), "TestName");
     BOOST_CHECK_EQUAL(song.global_data().artist(), "GMS");
@@ -244,7 +243,7 @@ BOOST_AUTO_TEST_CASE(sections_prefixed_with_section_space_are_read)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {events_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& practice_sections = song.global_data().practice_sections();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(
@@ -262,7 +261,7 @@ BOOST_AUTO_TEST_CASE(sections_prefixed_with_section_underscore_are_read)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {events_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& practice_sections = song.global_data().practice_sections();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(
@@ -280,7 +279,7 @@ BOOST_AUTO_TEST_CASE(sections_prefixed_with_prc_underscore_are_read)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {events_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& practice_sections = song.global_data().practice_sections();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(
@@ -296,7 +295,7 @@ BOOST_AUTO_TEST_CASE(sections_with_other_prefixes_are_ignored)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {events_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& practice_sections = song.global_data().practice_sections();
 
     BOOST_TEST(practice_sections.empty());
@@ -312,7 +311,7 @@ BOOST_AUTO_TEST_CASE(sections_without_trailing_square_bracket_are_read)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {events_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& practice_sections = song.global_data().practice_sections();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(
@@ -328,7 +327,7 @@ BOOST_AUTO_TEST_CASE(non_text_events_are_ignored)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {events_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& practice_sections = song.global_data().practice_sections();
 
     BOOST_TEST(practice_sections.empty());
@@ -460,7 +459,7 @@ BOOST_AUTO_TEST_CASE(guitar_notes_are_also_read_from_t1_gems)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {other_track, note_track}};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
 
     BOOST_CHECK_EQUAL(
         song.track(SightRead::Instrument::Guitar, SightRead::Difficulty::Expert)
@@ -514,7 +513,7 @@ BOOST_AUTO_TEST_CASE(note_on_events_with_velocity_zero_count_as_note_off_events)
           = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {96, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const SightRead::Detail::MidiConverter converter {{}};
+    const SightRead::Detail::MidiConverter converter {{}, {}};
 
     BOOST_CHECK_NO_THROW([&] { return converter.convert(midi); }());
 }
@@ -788,8 +787,9 @@ BOOST_AUTO_TEST_CASE(open_chords_permitted_with_allow_open_chords_true)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
 
-    const auto song
-        = guitar_only_converter().allow_open_chords(true).convert(midi);
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.allow_open_chords = true}};
+    const auto song = converter.convert(midi);
 
     BOOST_CHECK_EQUAL(
         song.track(SightRead::Instrument::Guitar, SightRead::Difficulty::Expert)
@@ -850,8 +850,8 @@ BOOST_AUTO_TEST_CASE(disjoint_chords_are_normalised_if_the_setting_is_on)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
 
-    const auto converter
-        = guitar_only_converter().normalise_disjoint_sustains(true);
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.normalise_disjoint_sustains = true}};
     const auto song = converter.convert(midi);
 
     const auto& note = song.track(SightRead::Instrument::Guitar,
@@ -882,8 +882,8 @@ BOOST_AUTO_TEST_CASE(consecutive_note_ons_cancel_if_setting_enabled)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
 
-    const auto converter
-        = guitar_only_converter().consecutive_note_ons_cancel(true);
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.consecutive_note_ons_cancel = true}};
     const auto song = converter.convert(midi);
 
     const auto& notes = song.track(SightRead::Instrument::Guitar,
@@ -988,7 +988,7 @@ BOOST_AUTO_TEST_CASE(note_off_event_is_matched_with_latest_previous_on_event)
                                                   .data = {116, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const SightRead::Detail::MidiConverter converter {{}};
+    const SightRead::Detail::MidiConverter converter {{}, {}};
 
     const auto song = guitar_only_converter().convert(midi);
     const auto& parsed_sp = song.track(SightRead::Instrument::Guitar,
@@ -1019,8 +1019,9 @@ BOOST_AUTO_TEST_CASE(per_difficulty_sp_is_read_correctly)
     const std::vector<SightRead::StarPower> sp_phrases {
         {.position = SightRead::Tick {768}, .length = SightRead::Tick {132}}};
 
-    const auto song
-        = guitar_only_converter().parse_per_difficulty_sp(true).convert(midi);
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.parse_per_difficulty_sp = true}};
+    const auto song = converter.convert(midi);
     const auto& parsed_sp = song.track(SightRead::Instrument::Guitar,
                                        SightRead::Difficulty::Medium)
                                 .sp_phrases();
@@ -1132,9 +1133,12 @@ BOOST_AUTO_TEST_CASE(metadata_cutoff_is_ignored_if_flagged_to_not_use)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 200,
                                         .tracks = {note_track}};
-    const auto song = guitar_only_converter({}, 100)
-                          .use_sustain_cutoff_threshold(false)
-                          .convert(midi);
+    SightRead::Metadata metadata;
+    metadata.sustain_cutoff_threshold = 100;
+    SightRead::ParserOptions parser_options;
+    parser_options.use_sustain_cutoff_threshold = false;
+    const SightRead::Detail::MidiConverter converter {metadata, parser_options};
+    const auto song = converter.convert(midi);
     const auto& notes = song.track(SightRead::Instrument::Guitar,
                                    SightRead::Difficulty::Expert)
                             .notes();
@@ -1834,7 +1838,7 @@ BOOST_AUTO_TEST_CASE(guitar_coop_is_read)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
 
     BOOST_CHECK_NO_THROW([&] {
         return song.track(SightRead::Instrument::GuitarCoop,
@@ -1854,9 +1858,8 @@ BOOST_AUTO_TEST_CASE(bass_is_read)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto converter
-        = SightRead::Detail::MidiConverter({}).permit_instruments(
-            {SightRead::Instrument::Bass});
+    const auto converter = SightRead::Detail::MidiConverter(
+        {}, {.permitted_instruments = {SightRead::Instrument::Bass}});
     const auto song = converter.convert(midi);
 
     BOOST_CHECK_NO_THROW([&] {
@@ -1877,7 +1880,7 @@ BOOST_AUTO_TEST_CASE(rhythm_is_read)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
 
     BOOST_CHECK_NO_THROW([&] {
         return song.track(SightRead::Instrument::Rhythm,
@@ -1897,7 +1900,7 @@ BOOST_AUTO_TEST_CASE(keys_is_read)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
 
     BOOST_CHECK_NO_THROW([&] {
         return song.track(SightRead::Instrument::Keys,
@@ -1921,7 +1924,7 @@ BOOST_AUTO_TEST_CASE(six_fret_guitar_is_read_correctly)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {94, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& track = song.track(SightRead::Instrument::GHLGuitar,
                                    SightRead::Difficulty::Expert);
 
@@ -1944,7 +1947,7 @@ BOOST_AUTO_TEST_CASE(six_fret_bass_is_read_correctly)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {94, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& track = song.track(SightRead::Instrument::GHLBass,
                                    SightRead::Difficulty::Expert);
 
@@ -1967,7 +1970,7 @@ BOOST_AUTO_TEST_CASE(six_fret_rhythm_is_read_correctly)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {94, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& track = song.track(SightRead::Instrument::GHLRhythm,
                                    SightRead::Difficulty::Expert);
 
@@ -1990,7 +1993,7 @@ BOOST_AUTO_TEST_CASE(six_fret_guitar_coop_is_read_correctly)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {94, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& track = song.track(SightRead::Instrument::GHLGuitarCoop,
                                    SightRead::Difficulty::Expert);
 
@@ -2013,7 +2016,7 @@ BOOST_AUTO_TEST_CASE(six_fret_keys_is_read_correctly)
           = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {94, 0}}}}}};
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto& track = song.track(SightRead::Instrument::GHLKeys,
                                    SightRead::Difficulty::Expert);
 
@@ -2554,7 +2557,8 @@ BOOST_AUTO_TEST_CASE(solos_ignored_from_midis_if_not_permitted)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
 
-    const auto converter = guitar_only_converter().parse_solos(false);
+    const SightRead::Detail::MidiConverter converter {{},
+                                                      {.permit_solos = false}};
     const auto song = converter.convert(midi);
     const auto parsed_solos
         = song.track(SightRead::Instrument::Guitar,
@@ -2581,7 +2585,7 @@ BOOST_AUTO_TEST_CASE(ch_instruments_have_priority_over_fortnite)
     const std::vector<SightRead::Instrument> expected_instruments {
         SightRead::Instrument::Guitar};
 
-    const auto song = SightRead::Detail::MidiConverter({}).convert(midi);
+    const auto song = SightRead::Detail::MidiConverter({}, {}).convert(midi);
     const auto instruments = song.instruments();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(instruments.cbegin(), instruments.cend(),
@@ -2614,10 +2618,9 @@ BOOST_AUTO_TEST_CASE(fortnite_instrument_notes_are_separated)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
 
-    const auto song
-        = SightRead::Detail::MidiConverter({})
-              .permit_instruments({SightRead::Instrument::FortniteGuitar})
-              .convert(midi);
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.permitted_instruments = {SightRead::Instrument::FortniteGuitar}}};
+    const auto song = converter.convert(midi);
 
     BOOST_CHECK_EQUAL(song.track(SightRead::Instrument::FortniteGuitar,
                                  SightRead::Difficulty::Expert)
