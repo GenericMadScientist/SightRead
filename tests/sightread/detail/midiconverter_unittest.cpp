@@ -851,7 +851,7 @@ BOOST_AUTO_TEST_CASE(disjoint_chords_are_normalised_if_the_setting_is_on)
                                         .tracks = {note_track}};
 
     const SightRead::Detail::MidiConverter converter {
-        {}, {.normalise_disjoint_sustains = true}};
+        {}, {.midi_normalise_disjoint_sustains = true}};
     const auto song = converter.convert(midi);
 
     const auto& note = song.track(SightRead::Instrument::Guitar,
@@ -883,7 +883,7 @@ BOOST_AUTO_TEST_CASE(consecutive_note_ons_cancel_if_setting_enabled)
                                         .tracks = {note_track}};
 
     const SightRead::Detail::MidiConverter converter {
-        {}, {.consecutive_note_ons_cancel = true}};
+        {}, {.midi_consecutive_note_ons_cancel = true}};
     const auto song = converter.convert(midi);
 
     const auto& notes = song.track(SightRead::Instrument::Guitar,
@@ -1020,7 +1020,7 @@ BOOST_AUTO_TEST_CASE(per_difficulty_sp_is_read_correctly)
         {.position = SightRead::Tick {768}, .length = SightRead::Tick {132}}};
 
     const SightRead::Detail::MidiConverter converter {
-        {}, {.parse_per_difficulty_sp = true}};
+        {}, {.midi_parse_per_difficulty_sp = true}};
     const auto song = converter.convert(midi);
     const auto& parsed_sp = song.track(SightRead::Instrument::Guitar,
                                        SightRead::Difficulty::Medium)
@@ -1135,9 +1135,8 @@ BOOST_AUTO_TEST_CASE(metadata_cutoff_is_ignored_if_flagged_to_not_use)
                                         .tracks = {note_track}};
     SightRead::Metadata metadata;
     metadata.sustain_cutoff_threshold = 100;
-    SightRead::ParserOptions parser_options;
-    parser_options.use_sustain_cutoff_threshold = false;
-    const SightRead::Detail::MidiConverter converter {metadata, parser_options};
+    const SightRead::Detail::MidiConverter converter {
+        metadata, {.midi_use_sustain_cutoff_threshold = false}};
     const auto song = converter.convert(midi);
     const auto& notes = song.track(SightRead::Instrument::Guitar,
                                    SightRead::Difficulty::Expert)
@@ -2557,8 +2556,8 @@ BOOST_AUTO_TEST_CASE(solos_ignored_from_midis_if_not_permitted)
     const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 192,
                                         .tracks = {note_track}};
 
-    const SightRead::Detail::MidiConverter converter {{},
-                                                      {.permit_solos = false}};
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.midi_permit_solos = false}};
     const auto song = converter.convert(midi);
     const auto parsed_solos
         = song.track(SightRead::Instrument::Guitar,

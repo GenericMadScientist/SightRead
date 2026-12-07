@@ -522,12 +522,13 @@ drum_track_type(const SightRead::Metadata& metadata,
     return DrumTrackType::FourLanePro;
 }
 
-SightRead::NoteTrack note_track_from_section(
-    const SightRead::Detail::ChartSection& section,
-    std::shared_ptr<SightRead::SongGlobalData> global_data,
-    SightRead::TrackType track_type, std::optional<int> coda_event_time,
-    SightRead::SoloParsingBehaviour solo_parsing_behaviour,
-    bool allow_open_chords, const SightRead::Metadata& metadata)
+SightRead::NoteTrack
+note_track_from_section(const SightRead::Detail::ChartSection& section,
+                        std::shared_ptr<SightRead::SongGlobalData> global_data,
+                        SightRead::TrackType track_type,
+                        std::optional<int> coda_event_time,
+                        const SightRead::ParserOptions& parser_options,
+                        const SightRead::Metadata& metadata)
 {
     constexpr int DRUM_FILL_KEY = 64;
 
@@ -592,7 +593,7 @@ SightRead::NoteTrack note_track_from_section(
     std::ranges::sort(solo_off_events);
     auto solos = SightRead::Detail::form_solo_vector(
         solo_on_events, solo_off_events, notes, track_type,
-        solo_parsing_behaviour, false);
+        parser_options.chart_solo_parsing_behaviour, false);
     std::ranges::sort(disco_flip_on_events);
     std::ranges::sort(disco_flip_off_events);
     disco_flip_off_events.push_back(std::numeric_limits<int>::max());
@@ -603,9 +604,9 @@ SightRead::NoteTrack note_track_from_section(
         disco_flips.push_back({.position = start, .length = end - start});
     }
 
-    SightRead::NoteTrack note_track {std::move(notes), track_type,
-                                     std::move(global_data), allow_open_chords,
-                                     max_hopo_gap};
+    SightRead::NoteTrack note_track {
+        std::move(notes), track_type, std::move(global_data),
+        parser_options.allow_open_chords, max_hopo_gap};
     note_track.sp_phrases(std::move(sp));
     note_track.solos(std::move(solos));
     if (track_type == SightRead::TrackType::Drums) {
@@ -648,38 +649,6 @@ track_type_from_instrument(SightRead::Instrument instrument)
 }
 }
 
-SightRead::Detail::ChartConverter::ChartConverter(SightRead::Metadata metadata)
-    : m_metadata {std::move(metadata)}
-    , m_permitted_instruments {SightRead::all_instruments()}
-    , m_solo_parsing_behaviour {SightRead::SoloParsingBehaviour::
-                                    PreferLaterStarts}
-    , m_allow_open_chords {true}
-{
-}
-
-SightRead::Detail::ChartConverter&
-SightRead::Detail::ChartConverter::permit_instruments(
-    std::set<SightRead::Instrument> permitted_instruments)
-{
-    m_permitted_instruments = std::move(permitted_instruments);
-    return *this;
-}
-
-SightRead::Detail::ChartConverter&
-SightRead::Detail::ChartConverter::solo_parsing_behaviour(
-    SightRead::SoloParsingBehaviour behaviour)
-{
-    m_solo_parsing_behaviour = behaviour;
-    return *this;
-}
-
-SightRead::Detail::ChartConverter&
-SightRead::Detail::ChartConverter::allow_open_chords(bool allow_open_chords)
-{
-    m_allow_open_chords = allow_open_chords;
-    return *this;
-}
-
 SightRead::Song SightRead::Detail::ChartConverter::convert(
     const SightRead::Detail::Chart& chart) const
 {
@@ -715,13 +684,13 @@ SightRead::Song SightRead::Detail::ChartConverter::convert(
                 continue;
             }
             auto [diff, inst] = *pair;
-            if (!m_permitted_instruments.contains(inst)) {
+            if (!m_parser_options.permitted_instruments.contains(inst)) {
                 continue;
             }
             auto note_track = note_track_from_section(
                 section, song.global_data_ptr(),
                 track_type_from_instrument(inst), coda_event_time,
-                m_solo_parsing_behaviour, m_allow_open_chords, m_metadata);
+                m_parser_options, m_metadata);
             song.add_note_track(inst, diff, std::move(note_track));
         }
     }

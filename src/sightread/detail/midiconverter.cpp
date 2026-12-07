@@ -813,7 +813,7 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> ghl_note_tracks_from_midi(
 {
     const auto event_track = read_instrument_midi_track(
         midi_track, SightRead::TrackType::SixFret,
-        parser_options.consecutive_note_ons_cancel);
+        parser_options.midi_consecutive_note_ons_cancel);
 
     const auto notes = notes_from_event_track(
         event_track, metadata, {}, false, false, SightRead::TrackType::SixFret,
@@ -823,7 +823,7 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> ghl_note_tracks_from_midi(
     std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks;
     for (const auto& [diff, note_set] : notes) {
         auto solos = event_track.solos(note_set, SightRead::TrackType::SixFret,
-                                       parser_options.permit_solos);
+                                       parser_options.midi_permit_solos);
         SightRead::NoteTrack note_track {
             note_set, SightRead::TrackType::SixFret, global_data,
             parser_options.allow_open_chords,
@@ -848,7 +848,7 @@ drum_note_tracks_from_midi(
 {
     const auto event_track = read_instrument_midi_track(
         midi_track, SightRead::TrackType::Drums,
-        parser_options.consecutive_note_ons_cancel);
+        parser_options.midi_consecutive_note_ons_cancel);
 
     const auto notes = notes_from_event_track(
         event_track, metadata, {}, has_enable_chart_dynamics(midi_track), false,
@@ -889,7 +889,7 @@ drum_note_tracks_from_midi(
         }
 
         auto solos = event_track.solos(note_set, SightRead::TrackType::Drums,
-                                       parser_options.permit_solos);
+                                       parser_options.midi_permit_solos);
         SightRead::NoteTrack note_track {note_set, SightRead::TrackType::Drums,
                                          global_data};
         note_track.sp_phrases(sp_phrases);
@@ -945,7 +945,7 @@ fortnite_note_tracks_from_midi(
 {
     const auto event_track = read_instrument_midi_track(
         midi_track, SightRead::TrackType::FortniteFestival,
-        parser_options.consecutive_note_ons_cancel);
+        parser_options.midi_consecutive_note_ons_cancel);
     const auto bres = read_bres(event_track, coda_event_time);
 
     const auto notes = notes_from_event_track(
@@ -957,7 +957,7 @@ fortnite_note_tracks_from_midi(
     for (const auto& [diff, note_set] : notes) {
         auto solos = event_track.solos(note_set,
                                        SightRead::TrackType::FortniteFestival,
-                                       parser_options.permit_solos);
+                                       parser_options.midi_permit_solos);
         SightRead::NoteTrack note_track {
             note_set, SightRead::TrackType::FortniteFestival, global_data};
         note_track.sp_phrases(sp_phrases);
@@ -979,7 +979,7 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
 {
     const auto event_track = read_instrument_midi_track(
         midi_track, SightRead::TrackType::FiveFret,
-        parser_options.consecutive_note_ons_cancel);
+        parser_options.midi_consecutive_note_ons_cancel);
     const auto bres = read_bres(event_track, coda_event_time);
 
     std::map<SightRead::Difficulty, IntervalSet<int>> open_events;
@@ -1000,9 +1000,9 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
     std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks;
     for (const auto& [diff, note_set] : notes) {
         auto sp_phrases = track_sp_phrases(
-            event_track, diff, parser_options.parse_per_difficulty_sp);
+            event_track, diff, parser_options.midi_parse_per_difficulty_sp);
         auto solos = event_track.solos(note_set, SightRead::TrackType::FiveFret,
-                                       parser_options.permit_solos);
+                                       parser_options.midi_permit_solos);
         SightRead::NoteTrack note_track {
             note_set, SightRead::TrackType::FiveFret, global_data,
             parser_options.allow_open_chords,
@@ -1028,7 +1028,7 @@ SightRead::Detail::MidiConverter::MidiConverter(
 int SightRead::Detail::MidiConverter::sustain_cutoff_threshold(
     int resolution) const
 {
-    if (m_parser_options.use_sustain_cutoff_threshold
+    if (m_parser_options.midi_use_sustain_cutoff_threshold
         && m_metadata.sustain_cutoff_threshold.has_value()) {
         return *m_metadata.sustain_cutoff_threshold;
     }
@@ -1087,7 +1087,7 @@ void SightRead::Detail::MidiConverter::process_instrument_track(
 
     const auto append_tracks = [&](const auto inst, auto& tracks) {
         for (auto& [diff, note_track] : tracks) {
-            if (m_parser_options.normalise_disjoint_sustains) {
+            if (m_parser_options.midi_normalise_disjoint_sustains) {
                 note_track.normalise_disjoint_sustains();
             }
             song.add_note_track(inst, diff, std::move(note_track));

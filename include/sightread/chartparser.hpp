@@ -1,29 +1,25 @@
 #ifndef SIGHTREAD_CHARTPARSER_HPP
 #define SIGHTREAD_CHARTPARSER_HPP
 
-#include <set>
 #include <string_view>
 
 #include "sightread/metadata.hpp"
-#include "sightread/soloparsingbehaviour.hpp"
+#include "sightread/parseroptions.hpp"
 #include "sightread/song.hpp"
-#include "sightread/songparts.hpp"
 
 namespace SightRead {
 class ChartParser {
 private:
     SightRead::Metadata m_metadata;
-    std::set<SightRead::Instrument> m_permitted_instruments;
-    SightRead::SoloParsingBehaviour m_solo_parsing_behaviour;
-    bool m_allow_open_chords;
+    SightRead::ParserOptions m_parser_options;
 
 public:
-    explicit ChartParser(SightRead::Metadata metadata);
-    ChartParser&
-    permit_instruments(std::set<SightRead::Instrument> permitted_instruments);
-    ChartParser&
-    solo_parsing_behaviour(SightRead::SoloParsingBehaviour behaviour);
-    ChartParser& allow_open_chords(bool allow_open_chords);
+    ChartParser(SightRead::Metadata metadata,
+                SightRead::ParserOptions parser_options)
+        : m_metadata {std::move(metadata)}
+        , m_parser_options {std::move(parser_options)}
+    {
+    }
     [[nodiscard]] SightRead::Song parse(std::string_view data) const;
 };
 }

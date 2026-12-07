@@ -2,6 +2,7 @@
 
 #include "sightread/chartparser.hpp"
 #include "sightread/detail/chart.hpp"
+#include "sightread/soloparsingbehaviour.hpp"
 #include "testhelpers.hpp"
 
 namespace {
@@ -103,7 +104,7 @@ BOOST_AUTO_TEST_CASE(chart_to_song_has_correct_value_for_is_from_midi)
     const auto chart_file = section_string(
         "ExpertSingle", {{.position = 768, .fret = 0, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_TEST(!song.global_data().is_from_midi());
 }
@@ -116,7 +117,7 @@ BOOST_AUTO_TEST_CASE(default_is_192_resolution)
         "ExpertSingle", {{.position = 768, .fret = 0, .length = 0}});
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto resolution = global_data.resolution();
 
     BOOST_CHECK_EQUAL(resolution, 192);
@@ -131,7 +132,7 @@ BOOST_AUTO_TEST_CASE(default_is_overriden_by_specified_value)
     const auto chart_file = header + '\n' + guitar_track;
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto resolution = global_data.resolution();
 
     BOOST_CHECK_EQUAL(resolution, 200);
@@ -148,7 +149,7 @@ BOOST_AUTO_TEST_CASE(default_is_overriden_by_specified_value_even_with_bom)
     const auto chart_file = "\xEF\xBB\xBF"s + header + '\n' + guitar_track;
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto resolution = global_data.resolution();
 
     BOOST_CHECK_EQUAL(resolution, 200);
@@ -171,7 +172,7 @@ BOOST_AUTO_TEST_CASE(default_is_overriden_by_specified_value_even_with_utf16le)
                                              utf16_chart_bytes.size()};
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(utf16_chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(utf16_chart_file).global_data();
     const auto resolution = global_data.resolution();
 
     BOOST_CHECK_EQUAL(resolution, 200);
@@ -185,7 +186,7 @@ BOOST_AUTO_TEST_CASE(bad_values_are_ignored)
     const auto chart_file = header + '\n' + guitar_track;
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto resolution = global_data.resolution();
 
     BOOST_CHECK_EQUAL(resolution, 192);
@@ -207,7 +208,7 @@ BOOST_AUTO_TEST_CASE(sections_prefixed_with_section_space_are_read)
     const auto chart_file = events + '\n' + guitar_track;
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto& practice_sections = global_data.practice_sections();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(
@@ -227,7 +228,7 @@ BOOST_AUTO_TEST_CASE(sections_prefixed_with_section_underscore_are_read)
     const auto chart_file = events + '\n' + guitar_track;
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto& practice_sections = global_data.practice_sections();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(
@@ -247,7 +248,7 @@ BOOST_AUTO_TEST_CASE(sections_prefixed_with_prc_underscore_are_read)
     const auto chart_file = events + '\n' + guitar_track;
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto& practice_sections = global_data.practice_sections();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(
@@ -265,7 +266,7 @@ BOOST_AUTO_TEST_CASE(sections_with_other_prefixes_are_ignored)
     const auto chart_file = events + '\n' + guitar_track;
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto& practice_sections = global_data.practice_sections();
 
     BOOST_TEST(practice_sections.empty());
@@ -282,7 +283,7 @@ BOOST_AUTO_TEST_CASE(chart_header_values_besides_resolution_are_discarded)
         "ExpertSingle", {{.position = 768, .fret = 0, .length = 0}});
     const auto chart_file = header + '\n' + guitar_track;
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_CHECK_NE(song.global_data().name(), "TestName");
     BOOST_CHECK_NE(song.global_data().artist(), "GMS");
@@ -301,7 +302,7 @@ BOOST_AUTO_TEST_CASE(ini_values_are_used_for_converting_from_chart_files)
                                         .hopo_threshold = {},
                                         .sustain_cutoff_threshold = {}};
 
-    const auto song = SightRead::ChartParser(metadata).parse(chart_file);
+    const auto song = SightRead::ChartParser(metadata, {}).parse(chart_file);
 
     BOOST_CHECK_EQUAL(song.global_data().name(), "TestName");
     BOOST_CHECK_EQUAL(song.global_data().artist(), "GMS");
@@ -325,7 +326,7 @@ BOOST_AUTO_TEST_CASE(chart_reads_sync_track_correctly)
         {.position = SightRead::Tick {0}, .millibeats_per_minute = 200000}};
 
     const auto global_data
-        = SightRead::ChartParser({}).parse(chart_file).global_data();
+        = SightRead::ChartParser({}, {}).parse(chart_file).global_data();
     const auto& tempo_map = global_data.tempo_map();
 
     BOOST_CHECK_EQUAL_COLLECTIONS(tempo_map.time_sigs().cbegin(),
@@ -344,7 +345,7 @@ BOOST_AUTO_TEST_CASE(large_time_sig_denominators_cause_an_exception)
         "ExpertSingle", {{.position = 768, .fret = 0, .length = 0}});
     const auto chart_file = sync_track + '\n' + guitar_track;
 
-    const SightRead::ChartParser parser {{}};
+    const SightRead::ChartParser parser {{}, {}};
 
     BOOST_CHECK_THROW([&] { return parser.parse(chart_file); }(),
                       SightRead::ParseError);
@@ -360,7 +361,7 @@ BOOST_AUTO_TEST_CASE(easy_note_track_read_correctly)
     std::vector<SightRead::StarPower> sp_phrases {
         {.position = SightRead::Tick {768}, .length = SightRead::Tick {100}}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Guitar,
                                    SightRead::Difficulty::Easy);
 
@@ -381,7 +382,7 @@ BOOST_AUTO_TEST_CASE(invalid_note_values_are_ignored)
     std::vector<SightRead::Note> notes {
         make_note(768, 0, SightRead::FIVE_FRET_GREEN)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& parsed_notes = song.track(SightRead::Instrument::Guitar,
                                           SightRead::Difficulty::Expert)
                                    .notes();
@@ -396,7 +397,7 @@ BOOST_AUTO_TEST_CASE(non_sp_phrase_special_events_are_ignored)
         "ExpertSingle", {{.position = 768, .fret = 0, .length = 0}},
         {{.position = 768, .key = 1, .length = 100}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_TEST(
         song.track(SightRead::Instrument::Guitar, SightRead::Difficulty::Expert)
@@ -411,7 +412,7 @@ BOOST_AUTO_TEST_CASE(non_note_sections_need_not_be_present)
     const auto chart_file = section_string(
         "ExpertSingle", {{.position = 768, .fret = 0, .length = 0}});
 
-    const SightRead::ChartParser parser {{}};
+    const SightRead::ChartParser parser {{}, {}};
 
     BOOST_CHECK_NO_THROW([&] { return parser.parse(chart_file); }());
 }
@@ -421,7 +422,7 @@ BOOST_AUTO_TEST_CASE(at_least_one_nonempty_note_section_must_be_present)
     const auto chart_file = section_string(
         "ExpertSingle", {}, {{.position = 768, .key = 2, .length = 100}});
 
-    const SightRead::ChartParser parser {{}};
+    const SightRead::ChartParser parser {{}, {}};
 
     BOOST_CHECK_THROW([&] { return parser.parse({}); }(),
                       SightRead::ParseError);
@@ -442,7 +443,7 @@ BOOST_AUTO_TEST_CASE(non_note_sections_can_be_in_any_order)
     std::vector<SightRead::BPM> expected_bpms {
         {.position = SightRead::Tick {0}, .millibeats_per_minute = 200000}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& parsed_notes = song.track(SightRead::Instrument::Guitar,
                                           SightRead::Difficulty::Expert)
                                    .notes();
@@ -469,7 +470,7 @@ BOOST_AUTO_TEST_CASE(later_nonempty_sections_are_ignored)
     std::vector<SightRead::Note> notes {
         make_note(768, 0, SightRead::FIVE_FRET_GREEN)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& parsed_notes = song.track(SightRead::Instrument::Guitar,
                                           SightRead::Difficulty::Expert)
                                    .notes();
@@ -487,7 +488,7 @@ BOOST_AUTO_TEST_CASE(leading_empty_sections_are_ignored)
     std::vector<SightRead::Note> notes {
         make_note(768, 0, SightRead::FIVE_FRET_RED)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& parsed_notes = song.track(SightRead::Instrument::Guitar,
                                           SightRead::Difficulty::Expert)
                                    .notes();
@@ -520,7 +521,7 @@ BOOST_AUTO_TEST_CASE(expected_solos_are_read_properly)
          .end = SightRead::Tick {401},
          .value = 200}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto parsed_solos
         = song.track(SightRead::Instrument::Guitar,
                      SightRead::Difficulty::Expert)
@@ -544,7 +545,7 @@ BOOST_AUTO_TEST_CASE(chords_are_not_counted_double)
                                                   .end = SightRead::Tick {201},
                                                   .value = 100}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto parsed_solos
         = song.track(SightRead::Instrument::Guitar,
                      SightRead::Difficulty::Expert)
@@ -562,7 +563,7 @@ BOOST_AUTO_TEST_CASE(empty_solos_are_ignored)
         {{.position = 100, .data = "solo"},
          {.position = 200, .data = "soloend"}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_TEST(
         song.track(SightRead::Instrument::Guitar, SightRead::Difficulty::Expert)
@@ -580,7 +581,7 @@ BOOST_AUTO_TEST_CASE(solo_markers_are_sorted)
                                                   .end = SightRead::Tick {385},
                                                   .value = 100}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto parsed_solos
         = song.track(SightRead::Instrument::Guitar,
                      SightRead::Difficulty::Expert)
@@ -597,7 +598,7 @@ BOOST_AUTO_TEST_CASE(solos_with_no_soloend_event_are_ignored)
         "ExpertSingle", {{.position = 192, .fret = 0, .length = 0}}, {},
         {{.position = 0, .data = "solo"}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_TEST(
         song.track(SightRead::Instrument::Guitar, SightRead::Difficulty::Expert)
@@ -613,7 +614,7 @@ BOOST_AUTO_TEST_CASE(solos_with_multiple_starts_start_with_the_later_beginning)
          {.position = 100, .data = "solo"},
          {.position = 200, .data = "soloend"}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto solos = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .solos(SightRead::DrumSettings::default_settings());
@@ -630,9 +631,10 @@ BOOST_AUTO_TEST_CASE(earlier_start_is_chosen_with_solo_parsing_early_start)
          {.position = 200, .data = "soloend"}});
 
     const auto song
-        = SightRead::ChartParser({})
-              .solo_parsing_behaviour(
-                  SightRead::SoloParsingBehaviour::PreferEarlierStarts)
+        = SightRead::ChartParser(
+              {},
+              {.chart_solo_parsing_behaviour
+               = SightRead::SoloParsingBehaviour::PreferEarlierStarts})
               .parse(chart_file);
     const auto solos = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
@@ -660,7 +662,7 @@ BOOST_AUTO_TEST_CASE(overlapping_solos_are_normalised_correctly)
          .end = SightRead::Tick {401},
          .value = 100}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto solos = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .solos(SightRead::DrumSettings::default_settings());
@@ -684,7 +686,7 @@ BOOST_AUTO_TEST_CASE(overlapping_sps_are_read_correctly)
         {.position = SightRead::Tick {192}, .length = SightRead::Tick {192}},
         {.position = SightRead::Tick {384}, .length = SightRead::Tick {576}}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Guitar,
                                    SightRead::Difficulty::Expert);
 
@@ -700,7 +702,7 @@ BOOST_AUTO_TEST_CASE(guitar_coop_is_read)
     const auto chart_file = section_string(
         "ExpertDoubleGuitar", {{.position = 192, .fret = 0, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_CHECK_NO_THROW([&] {
         return song.track(SightRead::Instrument::GuitarCoop,
@@ -713,7 +715,7 @@ BOOST_AUTO_TEST_CASE(bass_is_read)
     const auto chart_file = section_string(
         "ExpertDoubleBass", {{.position = 192, .fret = 0, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_CHECK_NO_THROW([&] {
         return song.track(SightRead::Instrument::Bass,
@@ -726,7 +728,7 @@ BOOST_AUTO_TEST_CASE(rhythm_is_read)
     const auto chart_file = section_string(
         "ExpertDoubleRhythm", {{.position = 192, .fret = 0, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_CHECK_NO_THROW([&] {
         return song.track(SightRead::Instrument::Rhythm,
@@ -739,7 +741,7 @@ BOOST_AUTO_TEST_CASE(keys_is_read)
     const auto chart_file = section_string(
         "ExpertKeyboard", {{.position = 192, .fret = 0, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
 
     BOOST_CHECK_NO_THROW([&] {
         return song.track(SightRead::Instrument::Keys,
@@ -761,7 +763,7 @@ BOOST_AUTO_TEST_CASE(six_fret_guitar_is_read_correctly)
         make_ghl_note(192, 0, SightRead::SIX_FRET_WHITE_LOW),
         make_ghl_note(384, 0, SightRead::SIX_FRET_BLACK_LOW)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::GHLGuitar,
                                    SightRead::Difficulty::Expert);
 
@@ -779,7 +781,7 @@ BOOST_AUTO_TEST_CASE(six_fret_bass_is_read_correctly)
         make_ghl_note(192, 0, SightRead::SIX_FRET_WHITE_LOW),
         make_ghl_note(384, 0, SightRead::SIX_FRET_BLACK_LOW)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::GHLBass,
                                    SightRead::Difficulty::Expert);
 
@@ -797,7 +799,7 @@ BOOST_AUTO_TEST_CASE(six_fret_rhythm_is_read_correctly)
         make_ghl_note(192, 0, SightRead::SIX_FRET_WHITE_LOW),
         make_ghl_note(384, 0, SightRead::SIX_FRET_BLACK_LOW)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::GHLRhythm,
                                    SightRead::Difficulty::Expert);
 
@@ -815,7 +817,7 @@ BOOST_AUTO_TEST_CASE(six_fret_guitar_coop_is_read_correctly)
         make_ghl_note(192, 0, SightRead::SIX_FRET_WHITE_LOW),
         make_ghl_note(384, 0, SightRead::SIX_FRET_BLACK_LOW)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::GHLGuitarCoop,
                                    SightRead::Difficulty::Expert);
 
@@ -833,7 +835,7 @@ BOOST_AUTO_TEST_CASE(six_fret_keys_is_read_correctly)
         make_ghl_note(192, 0, SightRead::SIX_FRET_WHITE_LOW),
         make_ghl_note(384, 0, SightRead::SIX_FRET_BLACK_LOW)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::GHLKeys,
                                    SightRead::Difficulty::Expert);
 
@@ -858,7 +860,7 @@ BOOST_AUTO_TEST_CASE(drum_notes_are_read_correctly_from_chart)
         make_drum_note(384, 0, SightRead::DRUM_YELLOW, SightRead::FLAGS_CYMBAL),
         make_drum_note(768, 0, SightRead::DRUM_DOUBLE_KICK)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -873,7 +875,7 @@ BOOST_AUTO_TEST_CASE(cymbal_events_do_not_override_lengths)
                          {{.position = 192, .fret = 3, .length = 12},
                           {.position = 192, .fret = 67, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -893,7 +895,7 @@ BOOST_AUTO_TEST_CASE(dynamics_are_read_correctly_from_chart)
         make_drum_note(192, 0, SightRead::DRUM_RED, SightRead::FLAGS_ACCENT),
         make_drum_note(384, 0, SightRead::DRUM_RED, SightRead::FLAGS_GHOST)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -911,7 +913,7 @@ BOOST_AUTO_TEST_CASE(drum_solos_are_read_correctly_from_chart)
                          {{.position = 0, .data = "solo"},
                           {.position = 200, .data = "soloend"}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -934,7 +936,7 @@ BOOST_AUTO_TEST_CASE(fifth_lane_notes_are_read_correctly_from_chart)
         make_drum_note(384, 0, SightRead::DRUM_BLUE),
         make_drum_note(384, 0, SightRead::DRUM_GREEN)};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -953,7 +955,7 @@ BOOST_AUTO_TEST_CASE(fifth_lane_notes_are_not_ignored_for_pro_drums)
         make_drum_note(384, 0, SightRead::DRUM_GREEN)};
 
     const auto song
-        = SightRead::ChartParser(pro_drums_metadata()).parse(chart_file);
+        = SightRead::ChartParser(pro_drums_metadata(), {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -975,7 +977,7 @@ BOOST_AUTO_TEST_CASE(double_greens_are_handled_for_pro_drums)
         make_drum_note(192, 0, SightRead::DRUM_GREEN, SightRead::FLAGS_CYMBAL)};
 
     const auto song
-        = SightRead::ChartParser(pro_drums_metadata()).parse(chart_file);
+        = SightRead::ChartParser(pro_drums_metadata(), {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -990,7 +992,7 @@ BOOST_AUTO_TEST_CASE(invalid_drum_notes_are_ignored)
                          {{.position = 192, .fret = 1, .length = 0},
                           {.position = 192, .fret = 6, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -1005,7 +1007,7 @@ BOOST_AUTO_TEST_CASE(drum_fills_are_read_from_chart)
     const SightRead::DrumFill fill {.position = SightRead::Tick {192},
                                     .length = SightRead::Tick {1}};
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -1023,7 +1025,7 @@ BOOST_AUTO_TEST_CASE(coda_markers_convert_drum_fills_after_them)
         {{.position = 192, .key = 64, .length = 1}});
     const auto chart_file = events + '\n' + drum_track;
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -1040,7 +1042,7 @@ BOOST_AUTO_TEST_CASE(coda_markers_also_work_without_square_brackets)
         {{.position = 192, .key = 64, .length = 1}});
     const auto chart_file = events + '\n' + drum_track;
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
 
@@ -1058,7 +1060,7 @@ BOOST_AUTO_TEST_CASE(disco_flips_without_brackets_are_read_from_chart)
         {{.position = 192, .data = "mix_3_drums0d"},
          {.position = 384, .data = "mix_3_drums0"}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
     const auto& note = track.notes().at(0);
@@ -1074,7 +1076,7 @@ BOOST_AUTO_TEST_CASE(disco_flips_with_brackets_are_read_from_chart)
         {{.position = 192, .data = "[mix_3_drums0d]"},
          {.position = 384, .data = "[mix_3_drums0]"}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
     const auto& note = track.notes().at(0);
@@ -1089,7 +1091,7 @@ BOOST_AUTO_TEST_CASE(disco_flips_without_closing_events_still_take_effect)
         "ExpertDrums", {{.position = 192, .fret = 1, .length = 0}}, {},
         {{.position = 192, .data = "[mix_3_drums0d]"}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto& track = song.track(SightRead::Instrument::Drums,
                                    SightRead::Difficulty::Expert);
     const auto& note = track.notes().at(0);
@@ -1110,8 +1112,8 @@ BOOST_AUTO_TEST_CASE(instruments_not_permitted_are_dropped_from_charts)
     const std::vector<SightRead::Instrument> expected_instruments {
         SightRead::Instrument::Guitar};
 
-    const auto parser = SightRead::ChartParser({}).permit_instruments(
-        {SightRead::Instrument::Guitar});
+    const auto parser = SightRead::ChartParser(
+        {}, {.permitted_instruments = {SightRead::Instrument::Guitar}});
     const auto song = parser.parse(chart_file);
     const auto instruments = song.instruments();
 
@@ -1133,8 +1135,10 @@ BOOST_AUTO_TEST_CASE(solos_ignored_from_charts_if_not_permitted)
                           {.position = 300, .data = "solo"},
                           {.position = 400, .data = "soloend"}});
 
-    const auto parser = SightRead::ChartParser({}).solo_parsing_behaviour(
-        SightRead::SoloParsingBehaviour::NoSolos);
+    const auto parser
+        = SightRead::ChartParser({},
+                                 {.chart_solo_parsing_behaviour
+                                  = SightRead::SoloParsingBehaviour::NoSolos});
     const auto song = parser.parse(chart_file);
     const auto parsed_solos
         = song.track(SightRead::Instrument::Guitar,
@@ -1152,7 +1156,7 @@ BOOST_AUTO_TEST_CASE(open_chords_allowed_by_default)
                           {.position = 100, .fret = 7, .length = 0}},
                          {}, {});
 
-    const auto parser = SightRead::ChartParser({});
+    const auto parser = SightRead::ChartParser({}, {});
     const auto song = parser.parse(chart_file);
 
     BOOST_CHECK_EQUAL(
@@ -1171,7 +1175,8 @@ BOOST_AUTO_TEST_CASE(open_chords_disallowed_if_allow_open_chords_unset)
                           {.position = 100, .fret = 7, .length = 0}},
                          {}, {});
 
-    const auto parser = SightRead::ChartParser({}).allow_open_chords(false);
+    const auto parser
+        = SightRead::ChartParser({}, {.allow_open_chords = false});
     const auto song = parser.parse(chart_file);
 
     BOOST_CHECK_EQUAL(
@@ -1192,7 +1197,7 @@ BOOST_AUTO_TEST_CASE(automatically_set_based_on_distance)
                           {.position = 65, .fret = 1, .length = 0},
                           {.position = 131, .fret = 2, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1211,7 +1216,7 @@ BOOST_AUTO_TEST_CASE(does_not_do_it_on_same_note)
                          {{.position = 0, .fret = 0, .length = 0},
                           {.position = 65, .fret = 0, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1228,7 +1233,7 @@ BOOST_AUTO_TEST_CASE(forcing_is_handled_correctly)
                           {.position = 65, .fret = 1, .length = 0},
                           {.position = 65, .fret = 5, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1249,7 +1254,7 @@ BOOST_AUTO_TEST_CASE(chords_are_not_hopos_due_to_proximity)
                           {.position = 64, .fret = 1, .length = 0},
                           {.position = 64, .fret = 2, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1266,7 +1271,7 @@ BOOST_AUTO_TEST_CASE(chords_can_be_forced)
                           {.position = 64, .fret = 2, .length = 0},
                           {.position = 64, .fret = 5, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1283,7 +1288,7 @@ BOOST_AUTO_TEST_CASE(taps_are_read)
                          {{.position = 0, .fret = 0, .length = 0},
                           {.position = 0, .fret = 6, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1300,7 +1305,7 @@ BOOST_AUTO_TEST_CASE(taps_take_precedence_over_hopos)
                           {.position = 64, .fret = 1, .length = 0},
                           {.position = 64, .fret = 6, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1318,7 +1323,7 @@ BOOST_AUTO_TEST_CASE(chords_can_be_taps)
                           {.position = 64, .fret = 2, .length = 0},
                           {.position = 64, .fret = 6, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1337,7 +1342,7 @@ BOOST_AUTO_TEST_CASE(other_resolutions_are_handled_correctly)
                           {.position = 325, .fret = 2, .length = 0}});
     const auto chart_file = header + '\n' + guitar_track;
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
                            .notes();
@@ -1364,7 +1369,8 @@ BOOST_AUTO_TEST_CASE(custom_hopo_threshold_is_handled_correctly)
                .hopo_threshold
                = {.threshold_type = SightRead::HopoThresholdType::HopoFrequency,
                   .hopo_frequency = SightRead::Tick {96}},
-               .sustain_cutoff_threshold = {}})
+               .sustain_cutoff_threshold = {}},
+              {})
               .parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Guitar,
                                   SightRead::Difficulty::Expert)
@@ -1387,7 +1393,7 @@ BOOST_AUTO_TEST_CASE(not_done_on_drums)
                           {.position = 131, .fret = 2, .length = 0},
                           {.position = 131, .fret = 6, .length = 0}});
 
-    const auto song = SightRead::ChartParser({}).parse(chart_file);
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
     const auto notes = song.track(SightRead::Instrument::Drums,
                                   SightRead::Difficulty::Expert)
                            .notes();

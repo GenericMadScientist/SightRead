@@ -3,18 +3,21 @@
 
 #include <set>
 
+#include "sightread/soloparsingbehaviour.hpp"
 #include "sightread/songparts.hpp"
 
 namespace SightRead {
 struct ParserOptions {
     std::set<SightRead::Instrument> permitted_instruments {
         SightRead::all_instruments()};
-    bool permit_solos = true;
     bool allow_open_chords = true;
-    bool use_sustain_cutoff_threshold = true;
-    bool normalise_disjoint_sustains = false;
-    bool consecutive_note_ons_cancel = false;
-    bool parse_per_difficulty_sp = false;
+    SightRead::SoloParsingBehaviour chart_solo_parsing_behaviour
+        = SightRead::SoloParsingBehaviour::PreferLaterStarts;
+    bool midi_permit_solos = true;
+    bool midi_use_sustain_cutoff_threshold = true;
+    bool midi_normalise_disjoint_sustains = false;
+    bool midi_consecutive_note_ons_cancel = false;
+    bool midi_parse_per_difficulty_sp = false;
 };
 };
 
