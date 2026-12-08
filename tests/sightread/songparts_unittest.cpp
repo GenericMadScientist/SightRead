@@ -1031,4 +1031,16 @@ BOOST_AUTO_TEST_CASE(does_not_extend_zero_length_sustains)
     BOOST_CHECK_EQUAL(track.notes().at(0).lengths.at(0), SightRead::Tick {0});
 }
 
+BOOST_AUTO_TEST_CASE(truncates_to_start_of_next_note)
+{
+    SightRead::NoteTrack track {
+        {make_note(0, 384), make_note(192, 1, SightRead::FIVE_FRET_RED)},
+        SightRead::TrackType::FiveFret,
+        std::make_shared<SightRead::SongGlobalData>()};
+
+    track.normalise_disjoint_sustains();
+
+    BOOST_CHECK_EQUAL(track.notes().at(0).lengths.at(0), SightRead::Tick {192});
+}
+
 BOOST_AUTO_TEST_SUITE_END()

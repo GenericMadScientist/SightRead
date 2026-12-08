@@ -585,12 +585,17 @@ void SightRead::NoteTrack::apply_flam_markers()
 
 void SightRead::NoteTrack::normalise_disjoint_sustains()
 {
-    for (auto& note : m_notes) {
+    for (auto i = 0U; i < m_notes.size(); ++i) {
+        auto& note = m_notes.at(i);
         auto normalised_length = *std::ranges::max_element(note.lengths);
         for (auto l : note.lengths) {
             if (l > SightRead::Tick {0}) {
                 normalised_length = std::min(normalised_length, l);
             }
+        }
+        if (i + 1 < m_notes.size()) {
+            normalised_length = std::min(
+                normalised_length, m_notes.at(i + 1).position - note.position);
         }
         for (auto& l : note.lengths) {
             if (l != SightRead::Tick {-1}) {
