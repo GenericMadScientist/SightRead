@@ -453,21 +453,6 @@ int SightRead::NoteTrack::base_score(
         + m_base_score_ticks;
 }
 
-SightRead::NoteTrack
-SightRead::NoteTrack::snap_chords(SightRead::Tick snap_gap) const
-{
-    auto new_track = *this;
-    auto& new_notes = new_track.m_notes;
-    for (auto it = new_notes.begin(); std::next(it) < new_notes.end(); ++it) {
-        auto next_note = std::next(it);
-        if (next_note->position - it->position <= snap_gap) {
-            next_note->position = it->position;
-        }
-    }
-    new_track.merge_same_time_notes();
-    return new_track;
-}
-
 void SightRead::NoteTrack::disco_flips(
     const std::vector<DiscoFlip>& disco_flips)
 {

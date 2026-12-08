@@ -291,7 +291,6 @@ public:
     [[nodiscard]] int
     base_score(SightRead::DrumSettings drum_settings
                = SightRead::DrumSettings::default_settings()) const;
-    [[nodiscard]] NoteTrack snap_chords(SightRead::Tick snap_gap) const;
 };
 }
 

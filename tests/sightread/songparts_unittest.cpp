@@ -606,39 +606,6 @@ BOOST_AUTO_TEST_CASE(correct_with_dynamics_on_non_pro_drums)
 
 BOOST_AUTO_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE(snap_chords_is_correct)
-
-BOOST_AUTO_TEST_CASE(no_snapping)
-{
-    const std::vector<SightRead::Note> notes {
-        make_note(0, 0, SightRead::FIVE_FRET_GREEN),
-        make_note(5, 0, SightRead::FIVE_FRET_RED)};
-    const SightRead::NoteTrack track {notes, SightRead::TrackType::FiveFret,
-                                      make_resolution(480)};
-    auto new_track = track.snap_chords(SightRead::Tick {0});
-    const auto& new_notes = new_track.notes();
-
-    BOOST_CHECK_EQUAL(new_notes.at(0).position, SightRead::Tick {0});
-    BOOST_CHECK_EQUAL(new_notes.at(1).position, SightRead::Tick {5});
-}
-
-BOOST_AUTO_TEST_CASE(hmx_gh_snapping)
-{
-    const std::vector<SightRead::Note> notes {
-        make_note(0, 0, SightRead::FIVE_FRET_GREEN),
-        make_note(5, 0, SightRead::FIVE_FRET_RED)};
-    const SightRead::NoteTrack track {notes, SightRead::TrackType::FiveFret,
-                                      make_resolution(480)};
-    auto new_track = track.snap_chords(SightRead::Tick {10});
-    const auto& new_notes = new_track.notes();
-
-    BOOST_CHECK_EQUAL(new_notes.size(), 1U);
-    BOOST_CHECK_EQUAL(new_notes.at(0).position, SightRead::Tick {0});
-    BOOST_CHECK_EQUAL(new_notes.at(0).colours(), 1 | 2);
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
 BOOST_AUTO_TEST_CASE(disable_cymbals_is_correct)
 {
     const std::vector<SightRead::Note> notes {
