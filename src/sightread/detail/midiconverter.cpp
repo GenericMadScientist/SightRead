@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <climits>
 #include <limits>
 #include <string_view>
@@ -969,6 +970,39 @@ fortnite_note_tracks_from_midi(
     return note_tracks;
 }
 
+SightRead::Note combined_note(std::vector<SightRead::Note>::iterator begin,
+                              std::vector<SightRead::Note>::iterator end)
+{
+    assert(begin < end);
+
+    auto note = *begin;
+    for (auto it = std::next(begin); it < end; ++it) {
+        for (auto i = 0U; i < it->lengths.size(); ++i) {
+            note.lengths.at(i)
+                = std::max(note.lengths.at(i), it->lengths.at(i));
+        }
+    }
+
+    return note;
+}
+
+void snap_chords(std::vector<SightRead::Note>& notes)
+{
+    const SightRead::Tick SNAP_GAP {10};
+
+    auto it = notes.begin();
+    for (auto group_begin = notes.begin(); group_begin != notes.end(); ++it) {
+        const auto group_end = std::ranges::find_if(
+            group_begin, notes.end(),
+            [=](auto pos) { return pos > group_begin->position + SNAP_GAP; },
+            [=](const auto& note) { return note.position; });
+        *it = combined_note(group_begin, group_end);
+        group_begin = group_end;
+    }
+
+    notes.erase(it, notes.end());
+}
+
 std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
     const SightRead::Detail::MidiTrack& midi_track,
     const SightRead::Metadata& metadata,
@@ -992,10 +1026,15 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
             diff, combine_note_on_off_events(open_ons, open_offs, true));
     }
 
-    const auto notes = notes_from_event_track(
-        event_track, metadata, open_events, false,
-        has_enhanced_opens(midi_track), SightRead::TrackType::FiveFret,
-        sustain_cutoff_threshold);
+    auto notes = notes_from_event_track(event_track, metadata, open_events,
+                                        false, has_enhanced_opens(midi_track),
+                                        SightRead::TrackType::FiveFret,
+                                        sustain_cutoff_threshold);
+    if (parser_options.midi_snap_chords) {
+        for (auto& [_, note_set] : notes) {
+            snap_chords(note_set);
+        }
+    }
 
     std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks;
     for (const auto& [diff, note_set] : notes) {

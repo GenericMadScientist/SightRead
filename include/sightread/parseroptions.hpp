@@ -36,6 +36,9 @@ struct ParserOptions {
     // For games where SP in midi files is a different key for each difficulty
     // (Harmonix Guitar Hero).
     bool midi_parse_per_difficulty_sp = false;
+    // For games where nearby notes in midi files are combined into chords
+    // (Harmonix games in general).
+    bool midi_snap_chords = false;
 };
 };
 
