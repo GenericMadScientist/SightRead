@@ -239,12 +239,12 @@ private:
     void compute_base_score_ticks();
     void merge_same_time_notes();
     void fix_note_overlaps();
-    void add_hopos(SightRead::Tick max_hopo_gap);
+    void add_hopos(SightRead::Tick max_hopo_gap, bool is_rb3_keytar);
 
 public:
     NoteTrack(std::vector<Note> notes, TrackType track_type,
               std::shared_ptr<SongGlobalData> global_data,
-              bool allow_open_chords = false,
+              bool allow_open_chords = false, bool is_rb3_keytar = false,
               SightRead::Tick max_hopo_gap
               = SightRead::Tick {DEFAULT_MAX_HOPO_GAP});
     void generate_drum_fills(const SightRead::TempoMap& tempo_map);

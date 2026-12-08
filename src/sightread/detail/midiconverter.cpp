@@ -826,8 +826,11 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> ghl_note_tracks_from_midi(
         auto solos = event_track.solos(note_set, SightRead::TrackType::SixFret,
                                        parser_options.midi_permit_solos);
         SightRead::NoteTrack note_track {
-            note_set, SightRead::TrackType::SixFret, global_data,
+            note_set,
+            SightRead::TrackType::SixFret,
+            global_data,
             parser_options.allow_open_chords,
+            false,
             metadata.hopo_threshold.midi_max_hopo_gap(
                 global_data->resolution())};
         note_track.sp_phrases(sp_phrases);
@@ -1009,12 +1012,15 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
     const std::shared_ptr<SightRead::SongGlobalData>& global_data,
     int sustain_cutoff_threshold,
     const SightRead::ParserOptions& parser_options,
+    SightRead::Instrument instrument,
     std::optional<SightRead::Tick> coda_event_time)
 {
     const auto event_track = read_instrument_midi_track(
         midi_track, SightRead::TrackType::FiveFret,
         parser_options.midi_consecutive_note_ons_cancel);
     const auto bres = read_bres(event_track, coda_event_time);
+    const auto is_rb3_keytar = parser_options.midi_automatic_hopo_chords_on_keys
+        && instrument == SightRead::Instrument::Keys;
 
     std::map<SightRead::Difficulty, IntervalSet<int>> open_events;
     for (const auto& [diff, open_ons] : event_track.open_on_events) {
@@ -1043,8 +1049,11 @@ std::map<SightRead::Difficulty, SightRead::NoteTrack> note_tracks_from_midi(
         auto solos = event_track.solos(note_set, SightRead::TrackType::FiveFret,
                                        parser_options.midi_permit_solos);
         SightRead::NoteTrack note_track {
-            note_set, SightRead::TrackType::FiveFret, global_data,
+            note_set,
+            SightRead::TrackType::FiveFret,
+            global_data,
             parser_options.allow_open_chords,
+            is_rb3_keytar,
             metadata.hopo_threshold.midi_max_hopo_gap(
                 global_data->resolution())};
         note_track.sp_phrases(std::move(sp_phrases));
@@ -1153,7 +1162,7 @@ void SightRead::Detail::MidiConverter::process_instrument_track(
     } else {
         auto tracks = note_tracks_from_midi(
             track, m_metadata, song.global_data_ptr(), sustain_threshold,
-            m_parser_options, coda_event_time);
+            m_parser_options, *inst, coda_event_time);
         append_tracks(*inst, tracks);
     }
 }

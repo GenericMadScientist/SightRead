@@ -39,6 +39,9 @@ struct ParserOptions {
     // For games where nearby notes in midi files are combined into chords
     // (Harmonix games in general).
     bool midi_snap_chords = false;
+    // For games where, on Keys, chords are automatically HOPOs if they are
+    // close enough to the note before (Rock Band 3).
+    bool midi_automatic_hopo_chords_on_keys = false;
 };
 };
 

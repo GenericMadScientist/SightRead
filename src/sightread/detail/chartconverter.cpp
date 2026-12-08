@@ -604,9 +604,12 @@ note_track_from_section(const SightRead::Detail::ChartSection& section,
         disco_flips.push_back({.position = start, .length = end - start});
     }
 
-    SightRead::NoteTrack note_track {
-        std::move(notes), track_type, std::move(global_data),
-        parser_options.allow_open_chords, max_hopo_gap};
+    SightRead::NoteTrack note_track {std::move(notes),
+                                     track_type,
+                                     std::move(global_data),
+                                     parser_options.allow_open_chords,
+                                     false,
+                                     max_hopo_gap};
     note_track.sp_phrases(std::move(sp));
     note_track.solos(std::move(solos));
     if (track_type == SightRead::TrackType::Drums) {

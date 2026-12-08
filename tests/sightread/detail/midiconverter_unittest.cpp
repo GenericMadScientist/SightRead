@@ -1356,6 +1356,148 @@ BOOST_AUTO_TEST_CASE(chords_are_not_hopos_due_to_proximity)
     BOOST_CHECK_EQUAL(notes.at(1).flags, SightRead::FLAGS_FIVE_FRET_GUITAR);
 }
 
+BOOST_AUTO_TEST_CASE(ch_keys_chords_cannot_be_hopos_due_to_proximity)
+{
+    SightRead::Detail::MidiTrack note_track {
+        {{.time = 0, .event = {part_event("PART KEYS")}},
+         {.time = 0,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {96, 64}}}},
+         {.time = 1,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {97, 64}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {98, 64}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {97, 0}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {98, 0}}}}}};
+    const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 480,
+                                        .tracks = {note_track}};
+
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.midi_automatic_hopo_chords_on_keys = false}};
+    const auto song = converter.convert(midi);
+    const auto notes
+        = song.track(SightRead::Instrument::Keys, SightRead::Difficulty::Expert)
+              .notes();
+
+    BOOST_CHECK_EQUAL(notes.at(1).flags & SightRead::FLAGS_HOPO, 0U);
+}
+
+BOOST_AUTO_TEST_CASE(rb3_keys_chords_can_be_hopos_due_to_proximity)
+{
+    SightRead::Detail::MidiTrack note_track {
+        {{.time = 0, .event = {part_event("PART KEYS")}},
+         {.time = 0,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {96, 64}}}},
+         {.time = 1,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {97, 64}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {98, 64}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {97, 0}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {98, 0}}}}}};
+    const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 480,
+                                        .tracks = {note_track}};
+
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.midi_automatic_hopo_chords_on_keys = true}};
+    const auto song = converter.convert(midi);
+    const auto notes
+        = song.track(SightRead::Instrument::Keys, SightRead::Difficulty::Expert)
+              .notes();
+
+    BOOST_CHECK_EQUAL(notes.at(1).flags & SightRead::FLAGS_HOPO,
+                      SightRead::FLAGS_HOPO);
+}
+
+BOOST_AUTO_TEST_CASE(
+    rb3_keys_chord_hopos_must_not_share_any_frets_with_previous_note)
+{
+    SightRead::Detail::MidiTrack note_track {
+        {{.time = 0, .event = {part_event("PART KEYS")}},
+         {.time = 0,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {96, 64}}}},
+         {.time = 1,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {96, 64}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {98, 64}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {98, 0}}}}}};
+    const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 480,
+                                        .tracks = {note_track}};
+
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.midi_automatic_hopo_chords_on_keys = true}};
+    const auto song = converter.convert(midi);
+    const auto notes
+        = song.track(SightRead::Instrument::Keys, SightRead::Difficulty::Expert)
+              .notes();
+
+    BOOST_CHECK_EQUAL(notes.at(1).flags & SightRead::FLAGS_HOPO, 0U);
+}
+
+BOOST_AUTO_TEST_CASE(rb3_guitar_chords_cannot_be_hopos_due_to_proximity)
+{
+    SightRead::Detail::MidiTrack note_track {
+        {{.time = 0, .event = {part_event("PART GUITAR")}},
+         {.time = 0,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {96, 64}}}},
+         {.time = 1,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {96, 0}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {97, 64}}}},
+         {.time = 161,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x90, .data = {98, 64}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {97, 0}}}},
+         {.time = 162,
+          .event
+          = {SightRead::Detail::MidiEvent {.status = 0x80, .data = {98, 0}}}}}};
+    const SightRead::Detail::Midi midi {.ticks_per_quarter_note = 480,
+                                        .tracks = {note_track}};
+
+    const SightRead::Detail::MidiConverter converter {
+        {}, {.midi_automatic_hopo_chords_on_keys = true}};
+    const auto song = converter.convert(midi);
+    const auto notes = song.track(SightRead::Instrument::Guitar,
+                                  SightRead::Difficulty::Expert)
+                           .notes();
+
+    BOOST_CHECK_EQUAL(notes.at(1).flags & SightRead::FLAGS_HOPO, 0U);
+}
+
 BOOST_AUTO_TEST_CASE(chords_can_be_forced)
 {
     SightRead::Detail::MidiTrack note_track {

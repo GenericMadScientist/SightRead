@@ -219,7 +219,8 @@ void SightRead::NoteTrack::fix_note_overlaps()
     }
 }
 
-void SightRead::NoteTrack::add_hopos(SightRead::Tick max_hopo_gap)
+void SightRead::NoteTrack::add_hopos(SightRead::Tick max_hopo_gap,
+                                     bool is_rb3_keytar)
 {
     if (m_track_type == TrackType::Drums) {
         return;
@@ -245,7 +246,9 @@ void SightRead::NoteTrack::add_hopos(SightRead::Tick max_hopo_gap)
         if (i != 0U) {
             const auto note_gap
                 = m_notes.at(i).position - m_notes.at(i - 1).position;
-            if (!is_chord(m_notes.at(i))
+            // RB3 keytar makes chords into HOPOs so long as they're near the
+            // previous note and share no frets in common.
+            if ((!is_chord(m_notes.at(i)) || is_rb3_keytar)
                 && m_notes.at(i).colours() != m_notes.at(i - 1).colours()
                 && (((m_notes.at(i).colours() & m_notes.at(i - 1).colours())
                      == 0)
@@ -262,7 +265,7 @@ void SightRead::NoteTrack::add_hopos(SightRead::Tick max_hopo_gap)
 
 SightRead::NoteTrack::NoteTrack(std::vector<Note> notes, TrackType track_type,
                                 std::shared_ptr<SongGlobalData> global_data,
-                                bool allow_open_chords,
+                                bool allow_open_chords, bool is_rb3_keytar,
                                 SightRead::Tick max_hopo_gap)
     : m_notes {std::move(notes)}
     , m_track_type {track_type}
@@ -288,7 +291,7 @@ SightRead::NoteTrack::NoteTrack(std::vector<Note> notes, TrackType track_type,
         }
     }
 
-    add_hopos(max_hopo_gap);
+    add_hopos(max_hopo_gap, is_rb3_keytar);
 }
 
 void SightRead::NoteTrack::generate_drum_fills(
