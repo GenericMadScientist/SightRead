@@ -532,6 +532,22 @@ BOOST_AUTO_TEST_CASE(expected_solos_are_read_properly)
                                   required_solos.cend());
 }
 
+BOOST_AUTO_TEST_CASE(trailing_spaces_do_not_break_solos)
+{
+    const auto chart_file = section_string(
+        "ExpertSingle", {{.position = 100, .fret = 0, .length = 0}}, {},
+        {{.position = 0, .data = "solo"},
+         {.position = 200, .data = "soloend "}});
+
+    const auto song = SightRead::ChartParser({}, {}).parse(chart_file);
+    const auto parsed_solos
+        = song.track(SightRead::Instrument::Guitar,
+                     SightRead::Difficulty::Expert)
+              .solos(SightRead::DrumSettings::default_settings());
+
+    BOOST_CHECK_EQUAL(parsed_solos.size(), 1U);
+}
+
 BOOST_AUTO_TEST_CASE(chords_are_not_counted_double)
 {
     const auto chart_file

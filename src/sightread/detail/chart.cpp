@@ -31,6 +31,17 @@ std::vector<std::string_view> split_by_space(std::string_view input)
     return substrings;
 }
 
+std::string trim_spaces(const std::string& text)
+{
+    const auto start = text.find_first_not_of(' ');
+    if (start == std::string::npos) {
+        return "";
+    }
+
+    const auto end = text.find_last_not_of(' ');
+    return text.substr(start, end - start + 1);
+}
+
 SightRead::Detail::NoteEvent
 convert_line_to_note(int position,
                      const std::vector<std::string_view>& split_line)
@@ -111,10 +122,10 @@ convert_line_to_event(int position,
     for (auto it = std::next(split_line.cbegin(), 3); it < split_line.cend();
          ++it) {
         event.data += *it;
-        if (std::next(it) != split_line.cend()) {
-            event.data += ' ';
-        }
+        event.data += ' ';
     }
+
+    event.data = trim_spaces(event.data);
     return event;
 }
 
