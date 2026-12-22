@@ -247,11 +247,12 @@ void SightRead::NoteTrack::add_hopos(SightRead::Tick max_hopo_gap,
             const auto note_gap
                 = m_notes.at(i).position - m_notes.at(i - 1).position;
             // RB3 keytar makes chords into HOPOs so long as they're near the
-            // previous note and share no frets in common.
+            // previous note and the previous note's frets are not a superset of
+            // the current note's frets.
             if ((!is_chord(m_notes.at(i)) || is_rb3_keytar)
                 && m_notes.at(i).colours() != m_notes.at(i - 1).colours()
                 && (((m_notes.at(i).colours() & m_notes.at(i - 1).colours())
-                     == 0)
+                     != m_notes.at(i).colours())
                     || !m_global_data->is_from_midi())
                 && note_gap <= max_hopo_gap) {
                 is_hopo = !is_hopo;
