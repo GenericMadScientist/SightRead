@@ -1427,8 +1427,7 @@ BOOST_AUTO_TEST_CASE(rb3_keys_chords_can_be_hopos_due_to_proximity)
                       SightRead::FLAGS_HOPO);
 }
 
-BOOST_AUTO_TEST_CASE(
-    rb3_keys_chord_hopos_must_not_share_any_frets_with_previous_note)
+BOOST_AUTO_TEST_CASE(rb3_keys_chord_hopos_can_share_frets_with_previous_note)
 {
     SightRead::Detail::MidiTrack note_track {
         {{.time = 0, .event = {part_event("PART KEYS")}},
@@ -1460,7 +1459,8 @@ BOOST_AUTO_TEST_CASE(
         = song.track(SightRead::Instrument::Keys, SightRead::Difficulty::Expert)
               .notes();
 
-    BOOST_CHECK_EQUAL(notes.at(1).flags & SightRead::FLAGS_HOPO, 0U);
+    BOOST_CHECK_EQUAL(notes.at(1).flags & SightRead::FLAGS_HOPO,
+                      SightRead::FLAGS_HOPO);
 }
 
 BOOST_AUTO_TEST_CASE(rb3_guitar_chords_cannot_be_hopos_due_to_proximity)
